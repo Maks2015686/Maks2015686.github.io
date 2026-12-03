@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Интересные животные — факты и фото</title>
+  <style>
+    /* =========================================================
+       1. ПЕРЕМЕННЫЕ ТЕМЫ
+       Все цвета собраны здесь, чтобы не дублировать их по коду.
+       Светлая тема — по умолчанию, тёмная включается классом
+       .dark-theme на <body>.
+       ========================================================= */
+    :root {
+      --bg: #f4f6f8;            /* фон страницы */
+      --card-bg: #ffffff;       /* фон карточки */
+      --text: #2b2f33;          /* основной текст */
+      --muted: #6b7280;         /* второстепенный текст */
+      --accent: #2e7d32;        /* акцентный зелёный */
+      --accent-hover: #256a29;  /* акцент при наведении */
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    body.dark-theme {
+      --bg: #1e2226;
+      --card-bg: #2a2f35;
+      --text: #e8eaed;
+      --muted: #a3adb8;
+      --accent: #66bb6a;
+      --accent-hover: #81c784;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    /* =========================================================
+       2. БАЗА И ШАПКА
+       ========================================================= */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      transition: background-color 0.4s, color 0.4s; /* мягкое переключение темы */
+    }
+
+    header {
+      text-align: center;
+      padding: 36px 16px 24px;
+    }
+
+    header h1 { font-size: 2rem; margin-bottom: 8px; }
+    header p  { color: var(--muted); }
+
+    /* Кнопка переключения темы */
+    .theme-toggle {
+      margin-top: 16px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border: 2px solid var(--accent);
+      border-radius: 24px;
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    .theme-toggle:hover { background: var(--accent); color: #fff; }
+
+    /* =========================================================
+       3. СЕТКА КАРТОЧЕК
+       auto-fill сам подбирает число колонок под ширину экрана.
+       ========================================================= */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 24px;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s, background-color 0.4s;
+    }
+    .card:hover { transform: translateY(-6px); }
+
+    .card img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover; /* фото аккуратно заполняет рамку */
+      display: block;
+    }
+
+    .card-body { padding: 18px; }
+    .card-body h2 { font-size: 1.3rem; margin-bottom: 4px; }
+    .card-body .latin { color: var(--muted); font-style: italic; font-size: 0.9rem; margin-bottom: 10px; }
+    .card-body p { margin-bottom: 12px; line-height: 1.5; }
+
+    /* =========================================================
+       4. КНОПКА И СКРЫТЫЕ ФАКТЫ
+       ========================================================= */
+    .show-more {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .show-more:hover { background: var(--accent-hover); }
+
+    .extra-facts {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.5s ease; /* плавное раскрытие */
+    }
+    .extra-facts.open { max-height: 400px; }
+    .extra-facts ul { margin-top: 12px; padding-left: 18px; }
+    .extra-facts li { margin-bottom: 6px; line-height: 1.4; }
+
+    /* =========================================================
+       5. ПОДВАЛ
+       ========================================================= */
+    footer { text-align: center; color: var(--muted); padding: 20px 16px 32px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🌿 Интересные животные</h1>
+    <p>Шесть удивительных представителей фауны и факты о них, которыми можно удивить друзей.</p>
+    <!-- Кнопка темы: подпись показывает, НА ЧТО переключимся, а не что включено -->
+    <button class="theme-toggle" id="themeToggle">🌙 Тёмная тема</button>
+  </header>
+
+  <!-- Карточки создаются скриптом из массива ANIMALS -->
+  <main class="grid" id="animalGrid"></main>
+
+  <footer>Фото: Wikimedia Commons. Сделано с любовью к животным 🐾</footer>
+
+  <script>
+    // =============================================================
+    // ДАННЫЕ О ЖИВОТНЫХ
+    // Чтобы добавить нового зверя — просто допишите объект сюда.
+    // =============================================================
+    const ANIMALS = [
+      {
+        name: 'Лисица',
+        latin: 'Vulpes vulpes',
+        img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fox%20Vulpes%20vulpes.jpg?width=900',
+        facts: 'Лиса слышит мышь под слоем снега с нескольких десятков метров.',
+        extra: [
+          'Учёные выяснили: при охоте лиса ориентируется по магнитному полю Земли — как по прицелу.',
+          'Знаменитый «хитрый лисий взгляд» — не миф: зрачки устроены как у кошек, а охота напоминает кошачью.',
+          'В XIX веке лисы завезли в Австралию — сегодня это один из главных факторов угрозы местной фауне.'
+        ]
+      },
+      {
+        name: 'Филин',
+        latin: 'Bubo bubo',
+        img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Eurasian%20eagle-owl%20(Bubo%20bubo).jpg?width=900',
+        facts: 'Один из самых крупных сов в мире — размах крыльев до 1,9 метра.',
+        extra: [
+          'Полёт филина абсолютно бесшумен: специальная бахрома на перьях гасит звук воздуха.',
+          'У филина отличное зрение в сумерках, но он почти не различает цвета.',
+          'Самки филина крупнее самцов — редкий случай среди хищных птиц.'
+        ]
+      },
+      {
+        name: 'Дельфин',
+        latin: 'Delphinus delphis',
+        img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Common%20Dolphin%20of%20genus%20Delphinus.jpg?width=900',
+        facts: 'Дельфины узнают себя в зеркале — это признак самосознания.',
+        extra: [
+          'Спят дельфины «вполсилы»: одно полушарие мозга бодрствует, чтобы дышать и следить за опасностью.',
+          'Свой «имя» — свист — каждый дельфин получает ещё в детстве и носит всю жизнь.',
+          'Эхолокация у дельфинов точнее любого сонара: они «видят» ухом объекты размером с мячик.'
+        ]
+      },
+      {
+        name: 'Капибара',
+        latin: 'Hydrochoerus hydrochaeris',
+        img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Capybara%20(Hydrochoerus%20hydrochaeris).jpg?width=900',
+        facts: 'Капибара — самый большой грызун на планете: до 65 кг веса.',
+        extra: [
+          'Капибары умеют плавать и нырять: перепонки между пальцами превращают их в водолазов.',
+          'Половину жизни капибары проводят в воде, даже спят они в ней.',
+          'Другие животные обожают капибар — на их спинах отдыхают и птицы, и обезьяны.'
+        ]
+      },
+      {
+        name: 'Большая панда',
+        latin: 'Ailuropoda melanoleuca',
+        img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Giant%20Panda.jpg?width=900',
+        facts: 'Панда ест бамбук до 12 часов в сутки — и всё равно его не хватает.',
+        extra: [
+          'Панда — хищник по происхождению, но питается почти одним бамбуком.',
+          'У панды есть «шестой палец» — отросток кости запястья, который помогает держать стебли бамбука.',
+          'Новорождённый детёныш панды весит всего около 100 граммов.'
+        ]
+      },
+      {
+        name: 'Медоед',
+        latin: 'Mellivora capensis',
+        img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Honey%20Badger%20(Mellivora%20capensis)%20(17181070118).jpg?width=900',
+        facts: 'Занесён в Книгу рекордов Гиннесса как «самое бесстрашное животное в мире».',
+        extra: [
+          'Медоед выдерживает укусы самых ядовитых змей Африки: его укусит кобра — он поспит пару часов и пойдёт дальше.',
+          'Толстая грубая кожа почти не прокусывается — даже в пасти хищника медоед может вывернуться и убежать.',
+          'У медоеда есть живой навигатор: птица-медоуказчик сама подводит его к гнездам диких пчёл, а за услугу получает остатки сот.',
+          'При весе около 10 кг медоед способен прогнать от добычи даже льва или леопарда.'
+        ]
+      }
+    ];
+
+    // =============================================================
+    // СОЗДАНИЕ КАРТОЧЕК
+    // =============================================================
+    const grid = document.getElementById('animalGrid');
+
+    ANIMALS.forEach(function (animal) {
+      const card = document.createElement('article');
+      card.className = 'card';
+
+      // Собираем карточку шаблонной строкой — так она читается как HTML
+      card.innerHTML =
+        '<img src="' + animal.img + '" alt="' + animal.name + '">' +
+        '<div class="card-body">' +
+          '<h2>' + animal.name + '</h2>' +
+          '<div class="latin">' + animal.latin + '</div>' +
+          '<p>' + animal.facts + '</p>' +
+          '<button class="show-more">Интересные факты</button>' +
+          '<div class="extra-facts"><ul>' +
+            animal.extra.map(function (f) { return '<li>' + f + '</li>'; }).join('') +
+          '</ul></div>' +
+        '</div>';
+
+      grid.appendChild(card);
+
+      // Раскрываем/закрываем дополнительные факты по клику
+      const button = card.querySelector('.show-more');
+      const extra = card.querySelector('.extra-facts');
+      button.addEventListener('click', function () {
+        extra.classList.toggle('open');
+        button.textContent = extra.classList.contains('open') ? 'Свернуть' : 'Интересные факты';
+      });
+    });
+
+    // =============================================================
+    // ПЕРЕКЛЮЧЕНИЕ ТЕМЫ С СОХРАНЕНИЕМ ВЫБОРА
+    // =============================================================
+    const toggleButton = document.getElementById('themeToggle');
+
+    // Применяем выбранную тему и обновляем подпись кнопки.
+    // Подпись показывает, НА ЧТО переключимся, а не что включено сейчас.
+    function applyTheme(dark) {
+      document.body.classList.toggle('dark-theme', dark);
+      toggleButton.textContent = dark ? '☀️ Светлая тема' : '🌙 Тёмная тема';
+    }
+
+    // Если пользователь уже выбирал тему — берём её из localStorage
+    const savedTheme = localStorage.getItem('theme');
+    applyTheme(savedTheme === 'dark');
+
+    toggleButton.addEventListener('click', function () {
+      const nowDark = document.body.classList.toggle('dark-theme');
+      localStorage.setItem('theme', nowDark ? 'dark' : 'light');
+      applyTheme(nowDark);
+    });
+  </script>
+</body>
+</html>
